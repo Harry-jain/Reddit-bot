@@ -1,0 +1,34 @@
+flowchart TD
+    subgraph UI["🖥️ Browser — page.tsx"]
+        A1["Pick source (Reddit/HN)<br/>+ optional subreddit,<br/>click 'Get trends'"]
+    end
+
+    subgraph API["Next.js API route"]
+        B1["POST /api/trends<br/>in: { source, subreddit, limit, numClusters }"]
+    end
+
+    subgraph MCP["MCP client → Python subprocess (stdio)"]
+        C1["calls tool:<br/><b>get_trend_report</b>"]
+        C1a["→ fetch_trending_posts"]
+        C1b["→ analyze_sentiment (VADER)"]
+        C1c["→ cluster_topics (TF-IDF + KMeans)"]
+    end
+
+    subgraph DATA["Data sources"]
+        D1[("Reddit JSON API")]
+        D2[("Hacker News Firebase API")]
+    end
+
+    A1 -->|source + subreddit| B1 --> C1
+    C1 --> C1a -->|reddit| D1
+    C1a -->|hackernews| D2
+    D1 --> C1a
+    D2 --> C1a
+    C1a --> C1b --> C1c
+    C1c -->|posts + clusters + sentiment %| B1
+    B1 -->|out: { posts, clusters, sentiment_summary }| A1
+    A1 -.->|renders sentiment bar +<br/>posts grouped by topic| OUT1["🟢 Output: trend report —<br/>sentiment split, topic chips, ranked posts"]
+
+    style OUT1 fill:#4fd1c5,color:#06201d
+    style D1 fill:#131c1c,color:#e8f4f2
+    style D2 fill:#131c1c,color:#e8f4f2
